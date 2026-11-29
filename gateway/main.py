@@ -32,7 +32,8 @@ from gateway.base_datos import (
 from gateway.validaciones import (
     validar_valores_lectura,
     validar_evento,
-    validar_comando
+    validar_comando,
+    validar_orden_control
 )
 
 def on_connect(cliente, userdata, flags, reason_code, properties):
@@ -139,6 +140,57 @@ def iniciar_gateway():
 
     finally:
         cliente.disconnect()
+
+def construir_orden_control(accion, valor):
+    """Construye el mensaje JSON de una orden de control.
+
+    Recibe la accion y el valor de la orden.
+    Retorna el mensaje JSON o None si la orden es invalida.
+    """
+
+    if not validar_orden_control(accion, valor):
+        print("Orden de control descartada.")
+        return None
+
+    orden = {
+        "auth_token": TOKEN,
+        "accion": accion,
+        "valor": valor
+    }
+
+    return json.dumps(orden)
+
+def publicar_orden_control(cliente, accion, valor):
+    """Publica una orden de control en EMQX.
+
+    Recibe el cliente MQTT, la accion y el valor.
+    Retorna True si la publicacion es aceptada por el cliente
+    MQTT o False si ocurre un error.
+    """
+
+    mensaje = construir_orden_control(accion, valor)
+
+    if mensaje is None:
+        return False
+
+    if not cliente.is_connected():
+        print("Error: el cliente EMQX no esta conectado.")
+        return False
+
+    resultado = cliente.publish(
+        TOPICO_CONTROL,
+        mensaje,
+        qos=1,
+        retain=False
+    )
+
+    if resultado.rc != mqtt.MQTT_ERR_SUCCESS:
+        print(f"Error al publicar orden: {resultado.rc}")
+        return False
+
+    print(f"Orden enviada al cliente MQTT: {accion} = {valor}")
+
+    return True
 
 if __name__ == "__main__":
     iniciar_gateway()

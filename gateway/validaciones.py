@@ -248,3 +248,37 @@ def validar_comando(datos):
         return False
 
     return True
+
+def validar_orden_control(accion, valor):
+    """Valida una orden de control antes de enviarla a la placa.
+
+    Recibe la accion y el valor de la orden.
+    Retorna True si es valida o False si es incorrecta.
+    """
+
+    if not isinstance(accion, str):
+        print("Error: accion debe ser texto.")
+        return False
+
+    if accion not in ("tapa", "alarma", "modo"):
+        print("Error: accion de control desconocida.")
+        return False
+
+    if accion in ("tapa", "alarma"):
+
+        if type(valor) is not bool:
+            print("Error: tapa y alarma requieren un booleano.")
+            return False
+
+    elif accion == "modo":
+
+        if not isinstance(valor, str):
+            print("Error: modo debe ser texto.")
+            return False
+
+        if valor not in ("auto", "manual"):
+            print("Error: modo de control invalido.")
+            return False
+
+    return True
+    
