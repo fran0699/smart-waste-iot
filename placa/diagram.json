@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "author": "Francisco Lata",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-pi-pico-w",
+      "id": "pico",
+      "top": 0,
+      "left": 0,
+      "attrs": { "env": "micropython-20260406-v1.28.0" }
+    },
+    { "type": "wokwi-hc-sr04", "id": "ultrasonico", "top": -144, "left": -240, "attrs": {} },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_rojo",
+      "top": 128,
+      "left": -96,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_verde",
+      "top": 157,
+      "left": -96,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "led_rgb",
+      "top": 110,
+      "left": -170,
+      "attrs": { "common": "anode" }
+    },
+    { "type": "wokwi-pir-motion-sensor", "id": "pir", "top": 205.6, "left": -256.98, "attrs": {} },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": 215,
+      "left": -120,
+      "attrs": { "temperature": "26", "humidity": "60" }
+    },
+    { "type": "wokwi-servo", "id": "servo_tapa", "top": 170, "left": 150, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "buzzer", "top": 40, "left": 170, "attrs": {} }
+  ],
+  "connections": [
+    [ "ultrasonico:VCC", "pico:VBUS", "red", [ "v39.9", "h255.1", "v22.45" ] ],
+    [ "ultrasonico:TRIG", "pico:GP2", "orange", [ "v30.3", "h129.9", "v60.85" ] ],
+    [ "ultrasonico:ECHO", "pico:GP3", "yellow", [ "v20.7", "h129.5", "v80.05" ] ],
+    [ "ultrasonico:GND", "pico:GND.1", "black", [ "v11.1", "h129.1", "v70.45" ] ],
+    [ "pico:GP10", "r_rojo:2", "red", [] ],
+    [ "r_rojo:1", "led_rgb:R", "red", [ "v-28.05", "h-76.8", "v48.4" ] ],
+    [ "pico:GP11", "r_verde:2", "green", [] ],
+    [ "r_verde:1", "led_rgb:G", "green", [] ],
+    [ "led_rgb:COM", "pico:3V3", "red", [ "v47.2", "h238.4", "v-159.95" ] ],
+    [ "pir:VCC", "pico:VBUS", "red", [ "v58.2", "h319.82", "v-342.35" ] ],
+    [ "pir:OUT", "pico:GP14", "violet", [ "v96", "h172.66", "v-207.99" ] ],
+    [ "pir:GND", "pico:GND.4", "black", [ "v48.6", "h194.76", "v-169.59" ] ],
+    [ "dht:VCC", "pico:3V3", "red", [ "v54.1", "h210.6", "v-332.75" ] ],
+    [ "dht:SDA", "pico:GP15", "blue", [ "v44.5", "h66.7", "v-179.19" ] ],
+    [ "dht:GND", "pico:GND.4", "black", [ "v34.9", "h57", "v-188.79" ] ],
+    [ "servo_tapa:PWM", "pico:GP16", "orange", [ "h-34.8", "v-43.79" ] ],
+    [ "servo_tapa:V+", "pico:VBUS", "red", [ "h-25.2", "v-216.65" ] ],
+    [ "servo_tapa:GND", "pico:GND.5", "black", [ "h-15.6", "v-43.99" ] ],
+    [ "buzzer:2", "pico:GP18", "violet", [ "v20", "h-72.6", "v22.41" ] ],
+    [ "buzzer:1", "pico:GND.6", "black", [ "v10.4", "h-124.06" ] ]
+  ],
+  "dependencies": {}
+}

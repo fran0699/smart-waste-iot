@@ -45,7 +45,8 @@ La carpeta `placa/` tiene exactamente los archivos del proyecto de Wokwi: se cop
 | Servo | PWM | GP16 | PWM a 50 Hz |
 | Buzzer | Pin 2 (+) | GP18 | PWM con el tono de la alarma; el pin 1 (−) va a GND |
 
-- Alimentación: el HC-SR04 y el servo, a VBUS (5 V); el resto, a 3V3(OUT).
+- Alimentación: el HC-SR04, el PIR y el servo, a VBUS (5 V); el DHT22 y el LED RGB, a 3V3(OUT). El PIR va a 5 V porque así se alimenta el real (HC-SR501); su salida es de 3,3 V, segura para la Pico.
+- En un circuito real, el ECHO del HC-SR04 devuelve 5 V y necesitaría un divisor de voltaje antes de llegar a la Pico. En Wokwi no hace falta.
 - El servo y el buzzer necesitan frecuencias distintas. En la Pico, algunos pines comparten frecuencia de PWM (GP16 y GP17, por ejemplo); por eso el buzzer va en GP18 y no en GP17.
 
 ## 3. Tópicos MQTT
@@ -137,7 +138,7 @@ Todos los mensajes son JSON. En todos los que publica la placa:
 | Intervalo de lectura | Placa | 5000 ms, con `Timer` |
 | Altura del contenedor | Placa | 100 cm: distancia del sensor al fondo. Llenado = (altura − distancia) ÷ altura × 100, redondeado y limitado entre 0 y 100 |
 | Umbrales de llenado | Placa | Amarillo desde 50 %; rojo desde 80 % |
-| Umbral de fuego | Placa | 60.0 °C: más que eso enciende la alarma. Francisco comprueba al armar el circuito que el DHT22 de Wokwi pasa de ese valor; si no, se baja aquí |
+| Umbral de fuego | Placa | 60.0 °C: más que eso enciende la alarma (el DHT22 de Wokwi llega hasta 80 °C) |
 | Filtro de rebotes del PIR | Placa | 250 ms |
 | Token | Placa y gateway | `CONTENEDOR_DS8_2026` |
 | CLIENT_ID de la placa | Placa | `"contenedor_"` + id único de la placa (`machine.unique_id()`) + un número aleatorio |
