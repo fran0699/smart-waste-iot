@@ -10,7 +10,7 @@
       "left": 0,
       "attrs": { "env": "micropython-20260406-v1.28.0" }
     },
-    { "type": "wokwi-hc-sr04", "id": "ultrasonico", "top": -144, "left": -240, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "ultrasonico", "top": -144, "left": -240, "attrs": {"distance": "100"} },
     {
       "type": "wokwi-resistor",
       "id": "r_rojo",
