@@ -1,3 +1,4 @@
+
 """
 main.py
 
@@ -6,7 +7,8 @@ Gateway MQTT del Smart Waste IoT.
 Se conecta al broker EMQX para recibir mensajes de la
 Raspberry Pi Pico W, validarlos y almacenarlos en SQLite.
 
-Tambien permitira la integracion con Adafruit IO.
+Tambien se conecta con Adafruit IO para mostrar lecturas
+en el dashboard y reenviar ordenes de control hacia la placa.
 """
 
 import json
@@ -36,6 +38,14 @@ from gateway.validaciones import (
     validar_orden_control
 )
 
+from gateway import nube
+
+
+# Cliente MQTT compartido con la funcion que recibe
+# las ordenes de control desde Adafruit IO.
+cliente_emqx = None
+
+
 def on_connect(cliente, userdata, flags, reason_code, properties):
     """Recibe el resultado de la conexion MQTT.
     Suscribe el gateway a los topicos si la conexion es exitosa.
@@ -54,6 +64,7 @@ def on_connect(cliente, userdata, flags, reason_code, properties):
 
     else:
         print(f"Error de conexion MQTT: {reason_code}")
+
 
 def on_message(cliente, userdata, mensaje):
     """Recibe y convierte los mensajes MQTT a objetos de Python."""
@@ -78,8 +89,10 @@ def on_message(cliente, userdata, mensaje):
 
     procesar_mensaje(topico, datos)
 
+
 def procesar_mensaje(topico, datos):
     """Valida y almacena los datos segun el topico MQTT.
+    Envia las lecturas almacenadas a Adafruit IO.
     Retorna True si se almacenan correctamente o False si ocurre un error.
     """
 
@@ -89,7 +102,16 @@ def procesar_mensaje(topico, datos):
             print("Lectura descartada por validacion.")
             return False
 
-        return guardar_lectura(datos)
+        if not guardar_lectura(datos):
+            return False
+
+        # Enviar a la nube despues de almacenar en SQLite.
+        cantidad = nube.enviar_lectura(datos)
+
+        if cantidad > 0:
+            print(f"Nube: lectura enviada ({cantidad} datos).")
+
+        return True
 
     elif topico == TOPICO_EVENTOS:
 
@@ -111,8 +133,11 @@ def procesar_mensaje(topico, datos):
         print(f"Error: topico desconocido: {topico}")
         return False
 
+
 def iniciar_gateway():
-    """Inicializa SQLite y mantiene el gateway conectado a EMQX."""
+    """Inicializa SQLite y las conexiones con EMQX y Adafruit IO."""
+
+    global cliente_emqx
 
     print("Iniciando Gateway Smart Waste IoT...")
 
@@ -120,17 +145,25 @@ def iniciar_gateway():
         print("No se pudo inicializar la base de datos.")
         return
 
-    cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    cliente_emqx = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 
-    cliente.on_connect = on_connect
-    cliente.on_message = on_message
+    cliente_emqx.on_connect = on_connect
+    cliente_emqx.on_message = on_message
 
     try:
         print(f"Conectando a EMQX: {MQTT_BROKER}:{MQTT_PUERTO}")
 
-        cliente.connect(MQTT_BROKER, MQTT_PUERTO, 60)
+        cliente_emqx.connect(MQTT_BROKER, MQTT_PUERTO, 60)
 
-        cliente.loop_forever()
+        # La conexion con la nube es independiente de EMQX.
+        try:
+            nube.conectar(al_recibir_comando)
+
+        except (RuntimeError, OSError, ValueError, AttributeError) as error:
+            print(f"Error al iniciar Adafruit IO: {error}")
+            print("El gateway continuara funcionando sin la nube.")
+
+        cliente_emqx.loop_forever()
 
     except KeyboardInterrupt:
         print("\nGateway detenido por el usuario.")
@@ -139,7 +172,9 @@ def iniciar_gateway():
         print(f"Error de conexion MQTT: {error}")
 
     finally:
-        cliente.disconnect()
+        nube.desconectar()
+        cliente_emqx.disconnect()
+
 
 def construir_orden_control(accion, valor):
     """Construye el mensaje JSON de una orden de control.
@@ -160,6 +195,7 @@ def construir_orden_control(accion, valor):
 
     return json.dumps(orden)
 
+
 def publicar_orden_control(cliente, accion, valor):
     """Publica una orden de control en EMQX.
 
@@ -173,7 +209,7 @@ def publicar_orden_control(cliente, accion, valor):
     if mensaje is None:
         return False
 
-    if not cliente.is_connected():
+    if cliente is None or not cliente.is_connected():
         print("Error: el cliente EMQX no esta conectado.")
         return False
 
@@ -191,6 +227,19 @@ def publicar_orden_control(cliente, accion, valor):
     print(f"Orden enviada al cliente MQTT: {accion} = {valor}")
 
     return True
+
+
+def al_recibir_comando(accion, valor):
+    """Recibe una orden de Adafruit IO y la publica hacia la placa.
+
+    Recibe la accion y el valor traducidos por nube.py.
+    Retorna True si la publicacion es aceptada o False si falla.
+    """
+
+    print(f"Nube: orden del dashboard -> {accion} = {valor}")
+
+    return publicar_orden_control(cliente_emqx, accion, valor)
+
 
 if __name__ == "__main__":
     iniciar_gateway()
