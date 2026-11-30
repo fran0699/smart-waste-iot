@@ -1,0 +1,41 @@
+
+# ============================================================
+# PROYECTO: SMART WASTE IoT
+# Desarrollo de Software VIII - Proyecto Semestral
+# ============================================================
+
+# INTEGRANTES Y RESPONSABILIDADES
+
+# Francisco Lata
+# - Desarrollo de sensores y actuadores.
+# - Implementacion de reglas automaticas.
+# - Diseno del circuito del contenedor en Wokwi.
+
+# Jose Luna
+# - Conexion Wi-Fi y sincronizacion NTP.
+# - Comunicacion MQTT de la placa.
+# - Timer e interrupciones del PIR.
+# - Almacenamiento offline y reenvio de lecturas.
+# - Programa principal de la placa.
+
+# Juan Vasquez
+# - Desarrollo del gateway MQTT en Python.
+# - Base de datos SQLite y scripts SQL.
+# - Validacion de mensajes MQTT.
+# - Consultas de historicos.
+# - Integracion del gateway con Adafruit IO.
+# - Gestion de dependencias del gateway.
+
+# Luis Barnett
+# - Integracion con Adafruit IO.
+# - Configuracion de feeds y dashboard.
+# - Recepcion de ordenes desde la nube.
+# - Diagramas de arquitectura y flujo de datos.
+# - Documentacion del proyecto.
+
+# ============================================================
+# DEPENDENCIAS DEL GATEWAY
+# Instalacion: python -m pip install -r requirements.txt
+# ============================================================
+
+paho-mqtt==2.2.0
