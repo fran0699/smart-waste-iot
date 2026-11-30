@@ -10,7 +10,7 @@ La Raspberry Pi Pico W mide qué tan lleno está el contenedor, vigila la temper
 
 | Integrante | Usuario GitHub | Módulo |
 |---|---|---|
-| Francisco Lata | fran0699 | Placa: sensores (HC-SR04, DHT22 y PIR), actuadores (LED RGB, buzzer y servo), reglas automáticas y circuito |
+| Francisco Lata | fran0699 | Placa: sensores (HC-SR04, DHT22 y PIR), actuadores (LED RGB, buzzer y servo), reglas automáticas, circuito, capturas y zip de Wokwi |
 | José Luna | Josamatsu19 | Placa: Wi-Fi, hora NTP, cliente MQTT, muestreo con `Timer`, interrupción del PIR, guardado local si se cae la conexión y `main.py` |
 | Juan Vasquez | java0594 | Gateway en Python, SQLite, validaciones, scripts SQL, consultas de históricos y `requirements.txt` |
 | Luis Barnett | Iambarnett | Adafruit IO (dashboard y botones), conexión del gateway con la nube, diagramas, documentación y README |
@@ -47,7 +47,8 @@ La Raspberry Pi Pico W mide qué tan lleno está el contenedor, vigila la temper
 | `docs/arquitectura.md` | Diagrama de arquitectura, componentes y decisiones de diseño |
 | `docs/flujo_datos.md` | Diagramas de flujo de datos: lecturas, órdenes y eventos |
 | `docs/configuracion_nube.md` | Paso a paso para configurar Adafruit IO |
-| `docs/img/` | Diagramas en imagen |
+| `docs/img/` | Diagramas en imagen y capturas del circuito (`circuito_completo.png` y `circuito_funcionando.png`) |
+| `docs/wokwi_contenedor.zip` | Proyecto de Wokwi exportado (los mismos archivos de `placa/`) |
 | `requirements.txt` | Librerías del gateway |
 
 ## Cómo ejecutarlo
@@ -96,7 +97,7 @@ Debe mostrar la conexión a EMQX, la suscripción a `/lecturas`, `/eventos` y `/
 
 ### 4. Iniciar la placa en Wokwi
 
-1. Abrir el proyecto en Wokwi: **<!-- TODO Francisco: enlace del proyecto de Wokwi -->**
+1. Abrir el proyecto en Wokwi: <https://wokwi.com/projects/481809922737819649>
    (o crear un proyecto de Raspberry Pi Pico W con MicroPython y copiar ahí todos los archivos de `placa/`; `umqttsimple.py` va junto a los demás, porque Wokwi no permite carpetas).
 2. Presionar **Start Simulation**. La consola debe mostrar la conexión a `Wokwi-GUEST`, la hora NTP y la conexión a EMQX.
 3. Para cambiar las lecturas durante la simulación: clic en el HC-SR04 o en el DHT22 y mover los deslizadores; para la presencia, botón **Simulate Motion** del PIR.
