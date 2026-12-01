@@ -1,3 +1,4 @@
+
 """
 consultas.py
 
@@ -6,6 +7,9 @@ almacenados en la base de datos SQLite.
 
 Incluye consultas de lecturas, eventos y comandos
 mediante un menu interactivo en la terminal.
+
+Las fechas se almacenan en UTC y se muestran
+en hora de Panama (UTC-5).
 """
 
 import sqlite3
@@ -13,6 +17,7 @@ import json
 from contextlib import closing
 
 from gateway.base_datos import RUTA_BD
+
 
 def consultar_lecturas():
     """Consulta y muestra el historico de lecturas.
@@ -25,8 +30,9 @@ def consultar_lecturas():
         with closing(sqlite3.connect(RUTA_BD)) as conexion:
 
             registros = conexion.execute("""
-                SELECT id, dispositivo, fecha, llenado,
-                       temperatura, presencia, color,
+                SELECT id, dispositivo,
+                       datetime(fecha, '-5 hours') AS fecha_panama,
+                       llenado, temperatura, presencia, color,
                        alarma, tapa, modo
                 FROM lecturas
                 ORDER BY fecha DESC, id DESC
@@ -66,7 +72,7 @@ def consultar_lecturas():
 
             print(f"\nID: {id_lectura}")
             print(f"Dispositivo: {dispositivo}")
-            print(f"Fecha (UTC): {fecha}")
+            print(f"Fecha (Panama): {fecha}")
             print(f"Llenado: {llenado_texto}")
             print(f"Temperatura: {temperatura_texto}")
             print(f"Presencia: {'Si' if presencia else 'No'}")
@@ -81,6 +87,7 @@ def consultar_lecturas():
     except sqlite3.Error as error:
         print(f"Error al consultar lecturas: {error}")
 
+
 def consultar_eventos():
     """Consulta y muestra el historico de eventos.
 
@@ -92,7 +99,9 @@ def consultar_eventos():
         with closing(sqlite3.connect(RUTA_BD)) as conexion:
 
             registros = conexion.execute("""
-                SELECT id, dispositivo, fecha, tipo, detalle
+                SELECT id, dispositivo,
+                       datetime(fecha, '-5 hours') AS fecha_panama,
+                       tipo, detalle
                 FROM eventos
                 ORDER BY fecha DESC, id DESC
             """).fetchall()
@@ -115,7 +124,7 @@ def consultar_eventos():
 
             print(f"\nID: {id_evento}")
             print(f"Dispositivo: {dispositivo}")
-            print(f"Fecha (UTC): {fecha}")
+            print(f"Fecha (Panama): {fecha}")
             print(f"Tipo: {tipo}")
             print(f"Detalle: {detalle}")
             print("-" * 40)
@@ -124,6 +133,7 @@ def consultar_eventos():
 
     except sqlite3.Error as error:
         print(f"Error al consultar eventos: {error}")
+
 
 def consultar_comandos():
     """Consulta y muestra el historico de comandos.
@@ -136,8 +146,9 @@ def consultar_comandos():
         with closing(sqlite3.connect(RUTA_BD)) as conexion:
 
             registros = conexion.execute("""
-                SELECT id, dispositivo, fecha, accion,
-                       valor, resultado, motivo
+                SELECT id, dispositivo,
+                       datetime(fecha, '-5 hours') AS fecha_panama,
+                       accion, valor, resultado, motivo
                 FROM comandos
                 ORDER BY fecha DESC, id DESC
             """).fetchall()
@@ -165,7 +176,7 @@ def consultar_comandos():
 
             print(f"\nID: {id_comando}")
             print(f"Dispositivo: {dispositivo}")
-            print(f"Fecha (UTC): {fecha}")
+            print(f"Fecha (Panama): {fecha}")
             print(f"Accion: {accion}")
             print(f"Valor: {valor_original}")
             print(f"Resultado: {resultado}")
@@ -179,6 +190,7 @@ def consultar_comandos():
 
     except json.JSONDecodeError as error:
         print(f"Error al interpretar el valor del comando: {error}")
+
 
 def mostrar_menu():
     """Permite seleccionar una consulta de historicos.
