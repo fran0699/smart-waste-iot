@@ -12,6 +12,8 @@ en el dashboard y reenviar ordenes de control hacia la placa.
 """
 
 import json
+from datetime import datetime, timezone, timedelta
+
 import paho.mqtt.client as mqtt
 
 from gateway.config import (
@@ -45,6 +47,92 @@ from gateway import nube
 # las ordenes de control desde Adafruit IO.
 cliente_emqx = None
 
+# Zona horaria de Panama (UTC-5).
+ZONA_PANAMA = timezone(timedelta(hours=-5))
+
+# Separador para los bloques de la consola.
+SEPARADOR = "=" * 45
+
+
+def fecha_panama(timestamp):
+    """Recibe un timestamp Unix y retorna la fecha en hora de Panama."""
+
+    fecha = datetime.fromtimestamp(timestamp, tz=ZONA_PANAMA)
+
+    return fecha.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def mostrar_lectura(datos):
+    """Muestra los datos de una lectura validada en la consola."""
+
+    llenado = datos["llenado"]
+    temperatura = datos["temperatura"]
+
+    if llenado is None:
+        llenado = "Sin lectura"
+    else:
+        llenado = f"{llenado} %"
+
+    if temperatura is None:
+        temperatura = "Sin lectura"
+    else:
+        temperatura = f"{temperatura} C"
+
+    presencia = "Si" if datos["presencia"] else "No"
+    alarma = "Encendida" if datos["alarma"] else "Apagada"
+    tapa = "Abierta" if datos["tapa"] else "Cerrada"
+
+    print(
+        "\n========== LECTURA RECIBIDA ==========\n"
+        f"Dispositivo: {datos['dispositivo']}\n"
+        f"Fecha (Panama): {fecha_panama(datos['timestamp'])}\n"
+        f"Llenado: {llenado}\n"
+        f"Temperatura: {temperatura}\n"
+        f"Presencia: {presencia}\n"
+        f"Color: {datos['color']}\n"
+        f"Alarma: {alarma}\n"
+        f"Tapa: {tapa}\n"
+        f"Modo: {datos['modo']}\n"
+    )
+
+
+def mostrar_evento(datos):
+    """Muestra los datos de un evento validado en la consola."""
+
+    print(
+        "\n========== EVENTO RECIBIDO ==========\n"
+        f"Dispositivo: {datos['dispositivo']}\n"
+        f"Fecha (Panama): {fecha_panama(datos['timestamp'])}\n"
+        f"Tipo: {datos['tipo']}\n"
+        f"Detalle: {datos['detalle']}\n"
+    )
+
+
+def mostrar_comando(datos):
+    """Muestra la respuesta de un comando recibido desde la placa."""
+
+    motivo = datos["motivo"] or "No aplica"
+
+    print(
+        "\n======= RESPUESTA DE COMANDO =======\n"
+        f"Dispositivo: {datos['dispositivo']}\n"
+        f"Fecha (Panama): {fecha_panama(datos['timestamp'])}\n"
+        f"Accion: {datos['accion']}\n"
+        f"Valor: {datos['valor']}\n"
+        f"Resultado: {datos['resultado']}\n"
+        f"Motivo: {motivo}\n"
+    )
+
+
+def mostrar_orden_control(accion, valor):
+    """Muestra una orden recibida desde el dashboard."""
+
+    print(
+        "\n========= ORDEN DESDE NUBE =========\n"
+        f"Accion: {accion}\n"
+        f"Valor: {valor}\n"
+    )
+
 
 def on_connect(cliente, userdata, flags, reason_code, properties):
     """Recibe el resultado de la conexion MQTT.
@@ -52,15 +140,19 @@ def on_connect(cliente, userdata, flags, reason_code, properties):
     """
 
     if reason_code == 0:
-        print("Gateway conectado correctamente a EMQX.")
-
         cliente.subscribe(TOPICO_LECTURAS)
         cliente.subscribe(TOPICO_EVENTOS)
         cliente.subscribe(TOPICO_COMANDOS)
 
-        print(f"Suscrito a: {TOPICO_LECTURAS}")
-        print(f"Suscrito a: {TOPICO_EVENTOS}")
-        print(f"Suscrito a: {TOPICO_COMANDOS}")
+        print(
+            "\n========== CONEXION EMQX ==========\n"
+            "Estado: Conectado\n"
+            "Topicos suscritos:\n"
+            f" - {TOPICO_LECTURAS}\n"
+            f" - {TOPICO_EVENTOS}\n"
+            f" - {TOPICO_COMANDOS}\n"
+            f"{SEPARADOR}"
+        )
 
     else:
         print(f"Error de conexion MQTT: {reason_code}")
@@ -71,21 +163,19 @@ def on_message(cliente, userdata, mensaje):
 
     topico = mensaje.topic
 
-    print(f"\nMensaje recibido en: {topico}")
-
     try:
         contenido = mensaje.payload.decode("utf-8")
         datos = json.loads(contenido)
 
     except UnicodeDecodeError:
+        print(f"\nTopico: {topico}")
         print("Error: no se pudo decodificar el mensaje.")
         return
 
     except json.JSONDecodeError:
+        print(f"\nTopico: {topico}")
         print("Error: el mensaje no tiene un formato JSON valido.")
         return
-
-    print(f"Datos recibidos: {datos}")
 
     procesar_mensaje(topico, datos)
 
@@ -102,14 +192,28 @@ def procesar_mensaje(topico, datos):
             print("Lectura descartada por validacion.")
             return False
 
+        mostrar_lectura(datos)
+
         if not guardar_lectura(datos):
+            print("SQLite: No se pudo almacenar la lectura.")
+            print(SEPARADOR)
             return False
+
+        print("SQLite: Lectura almacenada correctamente.")
 
         # Enviar a la nube despues de almacenar en SQLite.
         cantidad = nube.enviar_lectura(datos)
 
         if cantidad > 0:
-            print(f"Nube: lectura enviada ({cantidad} datos).")
+            print(f"Adafruit IO: {cantidad} datos aceptados por MQTT.")
+
+        elif not nube.hay_conexion():
+            print("Adafruit IO: Sin conexion.")
+
+        else:
+            print("Adafruit IO: Sin nuevas publicaciones.")
+
+        print(SEPARADOR)
 
         return True
 
@@ -119,7 +223,18 @@ def procesar_mensaje(topico, datos):
             print("Evento descartado por validacion.")
             return False
 
-        return guardar_evento(datos)
+        mostrar_evento(datos)
+
+        guardado = guardar_evento(datos)
+
+        if guardado:
+            print("SQLite: Evento almacenado correctamente.")
+        else:
+            print("SQLite: No se pudo almacenar el evento.")
+
+        print(SEPARADOR)
+
+        return guardado
 
     elif topico == TOPICO_COMANDOS:
 
@@ -127,7 +242,18 @@ def procesar_mensaje(topico, datos):
             print("Comando descartado por validacion.")
             return False
 
-        return guardar_comando(datos)
+        mostrar_comando(datos)
+
+        guardado = guardar_comando(datos)
+
+        if guardado:
+            print("SQLite: Comando almacenado correctamente.")
+        else:
+            print("SQLite: No se pudo almacenar el comando.")
+
+        print(SEPARADOR)
+
+        return guardado
 
     else:
         print(f"Error: topico desconocido: {topico}")
@@ -139,7 +265,12 @@ def iniciar_gateway():
 
     global cliente_emqx
 
-    print("Iniciando Gateway Smart Waste IoT...")
+    print(
+        f"\n{SEPARADOR}\n"
+        "          SMART WASTE IoT\n"
+        "             GATEWAY MQTT\n"
+        f"{SEPARADOR}"
+    )
 
     if not inicializar_base_datos():
         print("No se pudo inicializar la base de datos.")
@@ -166,7 +297,8 @@ def iniciar_gateway():
         cliente_emqx.loop_forever()
 
     except KeyboardInterrupt:
-        print("\nGateway detenido por el usuario.")
+        print("\n========== CIERRE DEL GATEWAY ==========")
+        print("Gateway detenido por el usuario.")
 
     except OSError as error:
         print(f"Error de conexion MQTT: {error}")
@@ -174,6 +306,7 @@ def iniciar_gateway():
     finally:
         nube.desconectar()
         cliente_emqx.disconnect()
+        print(SEPARADOR)
 
 
 def construir_orden_control(accion, valor):
@@ -224,8 +357,6 @@ def publicar_orden_control(cliente, accion, valor):
         print(f"Error al publicar orden: {resultado.rc}")
         return False
 
-    print(f"Orden enviada al cliente MQTT: {accion} = {valor}")
-
     return True
 
 
@@ -236,9 +367,18 @@ def al_recibir_comando(accion, valor):
     Retorna True si la publicacion es aceptada o False si falla.
     """
 
-    print(f"Nube: orden del dashboard -> {accion} = {valor}")
+    mostrar_orden_control(accion, valor)
 
-    return publicar_orden_control(cliente_emqx, accion, valor)
+    publicado = publicar_orden_control(cliente_emqx, accion, valor)
+
+    if publicado:
+        print("EMQX: Orden aceptada para publicacion.")
+    else:
+        print("EMQX: No se pudo publicar la orden.")
+
+    print(SEPARADOR)
+
+    return publicado
 
 
 if __name__ == "__main__":

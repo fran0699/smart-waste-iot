@@ -87,7 +87,6 @@ def guardar_lectura(datos):
                     )
                 )
 
-        print("Lectura guardada correctamente.")
         return True
 
     except (sqlite3.Error, KeyError, ValueError, TypeError,
@@ -119,7 +118,6 @@ def guardar_evento(datos):
                     )
                 )
 
-        print("Evento guardado correctamente.")
         return True
 
     except (sqlite3.Error, KeyError, ValueError, TypeError,
@@ -154,7 +152,6 @@ def guardar_comando(datos):
                     )
                 )
 
-        print("Comando guardado correctamente.")
         return True
 
     except (sqlite3.Error, KeyError, ValueError, TypeError,

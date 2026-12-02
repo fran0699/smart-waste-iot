@@ -1,5 +1,8 @@
+
 -- consultas_historicos.sql
 -- Consultas de historicos del Smart Waste IoT.
+-- Las fechas se almacenan en UTC y se muestran
+-- en hora de Panama (UTC-5).
 
 
 -- 1. Consultar historico de lecturas
@@ -7,7 +10,7 @@
 SELECT
     id,
     dispositivo,
-    fecha,
+    datetime(fecha, '-5 hours') AS fecha_panama,
     llenado,
     temperatura,
     presencia,
@@ -24,7 +27,7 @@ ORDER BY fecha DESC, id DESC;
 SELECT
     id,
     dispositivo,
-    fecha,
+    datetime(fecha, '-5 hours') AS fecha_panama,
     tipo,
     detalle
 FROM eventos
@@ -36,7 +39,7 @@ ORDER BY fecha DESC, id DESC;
 SELECT
     id,
     dispositivo,
-    fecha,
+    datetime(fecha, '-5 hours') AS fecha_panama,
     accion,
     valor,
     resultado,
