@@ -137,6 +137,8 @@ sequenceDiagram
 
 - **Regla automática.** Cada actuador que cambia por una regla genera un texto, por ejemplo `"Llenado 82 %: LED en rojo"`, `"Temperatura 63.5 C mayor que 60.0 C: posible fuego, alarma encendida"` o `"Presencia detectada: tapa abierta"`. La placa lo publica en `/eventos` con `tipo = "regla_automatica"`.
 - **Reconexión.** Si se cae el Wi-Fi, la placa guarda las lecturas en `pendientes.json` (hasta 50). Al volver la conexión las reenvía, cada una con la hora en que se midió, y publica un evento `tipo = "reconexion"`, por ejemplo `"Se reenviaron 4 lecturas guardadas"`.
+  - Las lecturas van con QoS 0, que no espera confirmación. Mientras la placa no detecta la caída (unos 100 s, hasta que un envío da error), cada lectura se da por enviada y se pierde; desde ese momento se guardan en la flash.
+  - En Wokwi el reenvío se ve si la conexión se corta desde la placa, dentro de la simulación. Si la PC pierde Internet, la red simulada no vuelve dentro de la misma simulación y el reenvío no llega a verse.
 
 El gateway guarda los dos tipos en la tabla `eventos`.
 

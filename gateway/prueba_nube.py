@@ -21,8 +21,11 @@ INTERVALO_PRUEBA_S = 5      # Igual que INTERVALO_LECTURA_MS de la placa
 
 
 def mostrar_comando(accion, valor):
-    """Callback de prueba: muestra lo que el gateway publicaría en /control."""
-    print("  -> El gateway publicaría en /control:", {"accion": accion, "valor": valor})
+    """Callback de prueba: hace de gateway y muestra la orden que llegó del dashboard."""
+    print("\n========= ORDEN DESDE NUBE =========")
+    print("Accion:", accion)
+    print("Valor:", valor)
+    print("(el gateway la publicaría en /control con el token)\n")
 
 
 def color_para(llenado):
@@ -76,10 +79,10 @@ def main():
             lectura = lectura_inventada(numero)
             enviados = nube.enviar_lectura(lectura)
             print(
-                "Lectura", numero, "- llenado", lectura["llenado"], "%,",
-                "temperatura", lectura["temperatura"], ", tapa",
-                "abierta" if lectura["tapa"] else "cerrada",
-                "-> datos enviados:", enviados,
+                "Lectura", numero, "| llenado", lectura["llenado"], "%",
+                "| temperatura", lectura["temperatura"],
+                "| tapa", "abierta" if lectura["tapa"] else "cerrada",
+                "| Adafruit IO:", enviados, "datos",
             )
             numero = numero + 1
             time.sleep(INTERVALO_PRUEBA_S)

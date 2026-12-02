@@ -73,7 +73,9 @@ flowchart LR
 - Los tópicos de EMQX llevan `fran0699` en la ruta para que otro grupo del broker público no los use por accidente.
 
 **Tolerancia a fallas.**
-- Si se cae el Wi-Fi de la placa, las lecturas se guardan en la placa (hasta 50) y se reenvían al volver, con la hora en que se midieron (evento `reconexion`).
+- Si se cae el Wi-Fi de la placa, las lecturas se guardan en la flash de la placa (`pendientes.json`, hasta 50) y se reenvían al volver, con la hora en que se midieron (evento `reconexion`).
+- **Límite conocido:** las lecturas se publican con QoS 0, que no espera confirmación del broker. Mientras la placa no detecta la caída (unos 100 s, hasta que un envío da error), cada lectura se da por enviada y se pierde. Solo desde que detecta la caída empieza a guardarlas.
+- **En Wokwi:** el reenvío se ve si la conexión se corta desde la placa, dentro de la simulación: al volver llegan las lecturas guardadas con su hora original y el evento `reconexion`. Si en cambio la PC pierde Internet, la red simulada no vuelve dentro de la misma simulación y el reenvío no llega a verse.
 - Si se cae la conexión con Adafruit IO, paho reconecta sola; mientras tanto `enviar_lectura()` devuelve 0 y el gateway sigue guardando en SQLite.
 - Si un sensor falla, su valor llega como `null`: la regla correspondiente no cambia nada y `nube.py` no lo convierte en cero.
 

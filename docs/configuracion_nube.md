@@ -79,6 +79,8 @@ EOF
 | Color del LED | Text | `estado-color` | Font size grande |
 | Alarma | Indicator | `estado-alarma` | Condición `=` `1`. On Color rojo, Off Color gris |
 | Tapa abierta | Indicator | `estado-tapa` | Condición `=` `1`. On Color verde, Off Color gris |
+
+En los dos indicadores, apagado es **gris**. Encendido, la alarma va en **rojo** porque avisa de un peligro (posible fuego); la tapa abierta va en **verde** porque es su funcionamiento normal.
 | Modo actual | Text | `estado-modo` | Font size grande |
 
 Los avisos de los medidores (80 % y 60 °C) son los mismos umbrales de `placa/config.py`: el medidor cambia de color cuando el LED se pone rojo o cuando suena la alarma de fuego.
@@ -130,27 +132,24 @@ py -m gateway.prueba_nube
 Resultado esperado:
 
 ```text
-Conectando a Adafruit IO: io.adafruit.com
-Conectado a Adafruit IO como el_usuario
-Escuchando el feed: control-tapa
-Escuchando el feed: control-alarma
-Escuchando el feed: control-modo
-Nube: datos enviados a Adafruit IO: 6
-Lectura 1 - llenado 5 %, temperatura 31.4 , tapa cerrada -> datos enviados: 6
-Lectura 2 - llenado 10 %, temperatura 29.5 , tapa cerrada -> datos enviados: 0
-Nube: datos enviados a Adafruit IO: 1
-Lectura 3 - llenado 15 %, temperatura 30.4 , tapa abierta -> datos enviados: 1
-Nube: datos enviados a Adafruit IO: 2
-Lectura 4 - llenado 20 %, temperatura 30.7 , tapa abierta -> datos enviados: 2
+Adafruit IO: conectando a io.adafruit.com:8883
+Adafruit IO: conectado como el_usuario
+Adafruit IO: escuchando los botones control-tapa, control-alarma, control-modo
+Lectura 1 | llenado 5 % | temperatura 30.1 | tapa cerrada | Adafruit IO: 6 datos
+Lectura 2 | llenado 10 % | temperatura 27.2 | tapa cerrada | Adafruit IO: 0 datos
+Lectura 3 | llenado 15 % | temperatura 27.6 | tapa abierta | Adafruit IO: 1 datos
+Lectura 4 | llenado 20 % | temperatura 31.6 | tapa abierta | Adafruit IO: 2 datos
 ```
 
 - La primera lectura manda los 6 datos (2 sensores y 4 estados).
 - Después, los estados salen solo cuando cambian (la tapa en la lectura 3) y los sensores cada 15 s (lectura 4).
-- Al presionar un botón del dashboard, la terminal muestra la orden traducida:
+- Al presionar un botón del dashboard, la terminal muestra la orden traducida, en el mismo formato que el gateway:
 
   ```text
-  Nube: orden del dashboard -> tapa True
-    -> El gateway publicaría en /control: {'accion': 'tapa', 'valor': True}
+  ========= ORDEN DESDE NUBE =========
+  Accion: tapa
+  Valor: True
+  (el gateway la publicaría en /control con el token)
   ```
 
 Las órdenes solo llegan mientras el programa corre: un botón presionado antes de iniciarlo no se ejecuta después.
@@ -162,11 +161,12 @@ Las órdenes solo llegan mientras el programa corre: un botón presionado antes 
 ```python
 from gateway import nube
 
-def reenviar_orden_de_la_nube(accion, valor):
+def al_recibir_comando(accion, valor):
     """nube.py la llama cuando alguien presiona un botón del dashboard."""
-    publicar_orden_control(cliente_emqx, accion, valor)
+    mostrar_orden_control(accion, valor)          # bloque ORDEN DESDE NUBE
+    return publicar_orden_control(cliente_emqx, accion, valor)
 
-nube.conectar(reenviar_orden_de_la_nube)   # una vez, al arrancar
+nube.conectar(al_recibir_comando)   # una vez, al arrancar
 
 # ...y dentro del manejo de cada mensaje válido de /lecturas, después de guardarlo:
 nube.enviar_lectura(datos)
@@ -182,6 +182,7 @@ Respuestas a lo que había que coordinar:
 | Qué devuelve `conectar()` | Nada. No bloquea: abre su propio hilo (`loop_start`) y reconecta solo si se cae Internet. Lanza `RuntimeError` con la solución si falta `secretos.py` o tiene la clave de ejemplo. |
 | Qué devuelve `enviar_lectura()` | Cuántos datos publicó: 0 si no tocaba enviar nada o si no hay conexión. Nunca lanza error por falta de red, así que no detiene el guardado en SQLite. No modifica el diccionario. |
 | Cómo saber si la nube está conectada | `nube.hay_conexion()` devuelve `True` o `False`. Además, `nube.py` muestra en la terminal cada desconexión, rechazo de clave, error o límite de Adafruit IO. |
+| Quién muestra qué en la consola | El gateway muestra un bloque por mensaje (`LECTURA RECIBIDA`, `EVENTO RECIBIDO`, `RESPUESTA DE COMANDO`, `ORDEN DESDE NUBE`) y, con el número que devuelve `enviar_lectura()`, cuántos datos salieron a Adafruit IO. `nube.py` solo muestra conexión, desconexión y errores, siempre con el prefijo `Adafruit IO:`. |
 | Cómo cerrar el cliente de Adafruit IO | `nube.desconectar()`, por ejemplo en el `finally` del `Ctrl+C`. |
 | Sensores en `None` | No se publican: un `None` no es un cero. Si los dos vienen en `None`, no cuenta como envío y el siguiente valor válido sale de inmediato. |
 | Órdenes viejas al reconectar | No pasan: Adafruit IO no reenvía el último valor de un feed al suscribirse (solo con `/get`, que `nube.py` no usa). |
@@ -199,8 +200,8 @@ Más detalles:
 |---|---|---|
 | `Falta gateway/secretos.py` | No se creó el archivo | Paso 4 |
 | `gateway/secretos.py todavía tiene la clave de ejemplo` | Se copió pero no se editó | Escribir la Active Key real |
-| `Adafruit IO rechazó la conexión: Bad user name or password` | Usuario o clave mal escritos, o la clave se regeneró | Copiarlos otra vez desde la llave amarilla |
-| `Adafruit IO limitó los envíos: …` | Más de 30 datos por minuto (otro programa usa la misma cuenta, o muchos clics) | Esperar un minuto; que solo una persona corra el gateway a la vez |
-| `Adafruit IO reportó un error: …` | Un feed no existe o tiene otro nombre | Revisar los nombres del paso 2 contra `gateway/config.py` |
-| `Nube: valor no reconocido en control-modo -> ON` | El toggle de modo quedó con los valores por defecto | Editar el bloque: On Value `auto`, Off Value `manual` |
-| `CERTIFICATE_VERIFY_FAILED` o se queda en `Conectando…` | La red bloquea el puerto 8883 o inspecciona TLS | Probar con otra red; solo para probar, cambiar `ADAFRUIT_PUERTO` a `1883` en `gateway/config.py` |
+| `Adafruit IO: conexión rechazada (Bad user name or password)` | Usuario o clave mal escritos, o la clave se regeneró | Copiarlos otra vez desde la llave amarilla |
+| `Adafruit IO: límite de envíos alcanzado: …` | Más de 30 datos por minuto (otro programa usa la misma cuenta, o muchos clics) | Esperar un minuto; que solo una persona corra el gateway a la vez |
+| `Adafruit IO: error reportado: …` | Un feed no existe o tiene otro nombre | Revisar los nombres del paso 2 contra `gateway/config.py` |
+| `Adafruit IO: valor no reconocido en control-modo -> ON (se ignora)` | El toggle de modo quedó con los valores por defecto | Editar el bloque: On Value `auto`, Off Value `manual` |
+| `CERTIFICATE_VERIFY_FAILED` o se queda en `Adafruit IO: conectando…` | La red bloquea el puerto 8883 o inspecciona TLS | Probar con otra red; solo para probar, cambiar `ADAFRUIT_PUERTO` a `1883` en `gateway/config.py` |

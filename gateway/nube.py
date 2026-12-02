@@ -91,7 +91,7 @@ def conectar(al_recibir_comando):
     _cliente.on_disconnect = _al_desconectar
     _cliente.on_message = _al_llegar_mensaje
 
-    print("Conectando a Adafruit IO:", config.ADAFRUIT_SERVIDOR)
+    print("Adafruit IO: conectando a " + config.ADAFRUIT_SERVIDOR + ":" + str(config.ADAFRUIT_PUERTO))
     # connect_async no lanza error si no hay Internet: el hilo sigue intentando
     _cliente.connect_async(config.ADAFRUIT_SERVIDOR, config.ADAFRUIT_PUERTO)
     _cliente.loop_start()
@@ -123,8 +123,6 @@ def enviar_lectura(lectura):
             _ultimo_envio_sensores = time.monotonic()
         publicados = publicados + de_sensores
 
-    if publicados > 0:
-        print("Nube: datos enviados a Adafruit IO:", publicados)
     return publicados
 
 
@@ -143,7 +141,7 @@ def desconectar():
         return
     _cliente.disconnect()
     _cliente.loop_stop()
-    print("Desconectado de Adafruit IO.")
+    print("Adafruit IO: desconectado.")
 
 
 def traducir_comando(feed, texto):
@@ -175,14 +173,14 @@ def _al_conectar(cliente, datos_usuario, banderas, codigo, propiedades):
     """Al conectar, se suscribe a los botones y a los avisos de Adafruit IO."""
     global _ultimo_envio_sensores
     if codigo.is_failure:
-        print("Adafruit IO rechazó la conexión:", codigo)
+        print("Adafruit IO: conexión rechazada (" + str(codigo) + ")")
         if _es_error_de_clave(codigo):
             # Reintentar con una clave mala no sirve: se detiene y avisa
-            print("Revisa el usuario y la clave en gateway/secretos.py.")
+            print("Adafruit IO: revisa el usuario y la clave en gateway/secretos.py.")
             cliente.disconnect()
         return
 
-    print("Conectado a Adafruit IO como", _usuario)
+    print("Adafruit IO: conectado como " + _usuario)
     # Tras conectar (o reconectar) se manda todo de nuevo en la siguiente lectura
     _ultimos_estados.clear()
     _ultimo_envio_sensores = None
@@ -191,7 +189,7 @@ def _al_conectar(cliente, datos_usuario, banderas, codigo, propiedades):
     # un botón presionado antes de conectar no se ejecuta al reconectar.
     for feed in ACCION_POR_FEED:
         cliente.subscribe(_topico_feed(feed))
-        print("Escuchando el feed:", feed)
+    print("Adafruit IO: escuchando los botones " + ", ".join(ACCION_POR_FEED))
     # Adafruit IO avisa aquí si un dato fue rechazado o si se pasó el límite
     cliente.subscribe(_usuario + "/errors")
     cliente.subscribe(_usuario + "/throttle")
@@ -199,27 +197,28 @@ def _al_conectar(cliente, datos_usuario, banderas, codigo, propiedades):
 
 def _al_desconectar(cliente, datos_usuario, banderas, codigo, propiedades):
     """Avisa que se perdió la conexión; paho reintenta sola."""
-    print("Se perdió la conexión con Adafruit IO:", codigo)
+    if not codigo.is_failure:
+        return  # Fue desconectar(), al cerrar el gateway: no es una falla
+    print("Adafruit IO: se perdió la conexión (" + str(codigo) + "). Reintentando...")
 
 
 def _al_llegar_mensaje(cliente, datos_usuario, mensaje):
     """Recibe un mensaje de Adafruit IO y, si es una orden válida, la entrega al gateway."""
     texto = mensaje.payload.decode("utf-8", errors="replace")
     if mensaje.topic.endswith("/errors"):
-        print("Adafruit IO reportó un error:", texto)
+        print("Adafruit IO: error reportado: " + texto)
         return
     if mensaje.topic.endswith("/throttle"):
-        print("Adafruit IO limitó los envíos:", texto)
+        print("Adafruit IO: límite de envíos alcanzado: " + texto)
         return
 
     feed = mensaje.topic.split("/")[-1]
     comando = traducir_comando(feed, texto)
     if comando is None:
-        print("Nube: valor no reconocido en", feed, "->", texto, "(se ignora)")
+        print("Adafruit IO: valor no reconocido en " + feed + " -> " + texto + " (se ignora)")
         return
     accion, valor = comando
-    print("Nube: orden del dashboard ->", accion, valor)
-    _entregar_comando(accion, valor)
+    _entregar_comando(accion, valor)  # El gateway muestra el bloque de la orden
 
 
 # ---------------------------------------------------------------------------
@@ -256,7 +255,7 @@ def _entregar_comando(accion, valor):
     try:
         _al_recibir_comando(accion, valor)
     except Exception:
-        print("Error en al_recibir_comando del gateway:")
+        print("Adafruit IO: error en al_recibir_comando del gateway:")
         traceback.print_exc()
 
 
@@ -298,7 +297,7 @@ def _publicar(feed, valor):
     """Publica un valor en un feed. Devuelve True si paho lo aceptó."""
     resultado = _cliente.publish(_topico_feed(feed), str(valor))
     if resultado.rc != mqtt.MQTT_ERR_SUCCESS:
-        print("Nube: no se pudo publicar en", feed, "(código", str(resultado.rc) + ")")
+        print("Adafruit IO: no se pudo publicar en " + feed + " (código " + str(resultado.rc) + ")")
         return False
     return True
 
