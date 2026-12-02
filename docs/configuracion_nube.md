@@ -79,9 +79,9 @@ EOF
 | Color del LED | Text | `estado-color` | Font size grande |
 | Alarma | Indicator | `estado-alarma` | Condición `=` `1`. On Color rojo, Off Color gris |
 | Tapa abierta | Indicator | `estado-tapa` | Condición `=` `1`. On Color verde, Off Color gris |
+| Modo actual | Text | `estado-modo` | Font size grande |
 
 En los dos indicadores, apagado es **gris**. Encendido, la alarma va en **rojo** porque avisa de un peligro (posible fuego); la tapa abierta va en **verde** porque es su funcionamiento normal.
-| Modo actual | Text | `estado-modo` | Font size grande |
 
 Los avisos de los medidores (80 % y 60 °C) son los mismos umbrales de `placa/config.py`: el medidor cambia de color cuando el LED se pone rojo o cuando suena la alarma de fuego.
 
