@@ -93,7 +93,26 @@ Para comprobar solo la nube, sin placa ni gateway: `py -m gateway.prueba_nube`.
 py -m gateway.main
 ```
 
-Debe mostrar la conexión a EMQX, la suscripción a `/lecturas`, `/eventos` y `/comandos`, y `Conectado a Adafruit IO como <usuario>`. Se deja corriendo.
+Debe mostrar la conexión a EMQX con los tres tópicos suscritos y `Adafruit IO: conectado como <usuario>`. Se deja corriendo.
+
+Después muestra un bloque por cada mensaje: `LECTURA RECIBIDA`, `EVENTO RECIBIDO`, `RESPUESTA DE COMANDO` u `ORDEN DESDE NUBE`, con las fechas en hora de Panamá. Por ejemplo, una lectura:
+
+```text
+========== LECTURA RECIBIDA ==========
+Dispositivo: contenedor01
+Fecha (Panama): 2026-12-01 13:29:36
+Llenado: 82 %
+Temperatura: 28.4 C
+Presencia: Si
+Color: rojo
+Alarma: Apagada
+Tapa: Abierta
+Modo: auto
+
+SQLite: Lectura almacenada correctamente.
+Adafruit IO: 6 datos aceptados por MQTT.
+=============================================
+```
 
 ### 4. Iniciar la placa en Wokwi
 
@@ -126,7 +145,7 @@ Muestra un menú para ver las lecturas, los eventos y los comandos guardados. Ta
 | D. Tapa por presencia | **Simulate Motion** en el PIR | La tapa se abre al instante (lectura pedida por la interrupción) y se cierra cuando el PIR vuelve a bajo; el dashboard lo muestra |
 | E. Orden desde la nube | En el dashboard: **Tapa → Abrir**, luego **Modo → Automático** | La tapa se abre y el modo pasa a `manual`; `comandos` registra `ejecutado`; con Automático vuelven las reglas |
 | F. Token inválido | Publicar a mano en `/control` con otro `auth_token` (por ejemplo, con MQTTX) | La placa no ejecuta; `comandos` registra `rechazado` / `token invalido` |
-| G. Caída de conexión | Cortar Internet unos segundos y volver | Se reenvían las lecturas guardadas con su hora original y se registra un evento `reconexion` |
+| G. Caída de conexión | Cortar la conexión **desde la placa**, dentro de la simulación de Wokwi, y luego restablecerla. No cortar el Internet de la PC: con eso la red simulada no vuelve en la misma simulación | La placa sigue midiendo y aplicando las reglas. Las lecturas de los primeros ~100 s se pierden (QoS 0: la placa aún no detecta la caída); después, la consola de Wokwi muestra `Lectura guardada localmente. Pendientes: N`. Al volver la conexión llegan las lecturas guardadas con su hora original y queda un evento `reconexion` en SQLite |
 
 ## Cómo trabajamos
 
